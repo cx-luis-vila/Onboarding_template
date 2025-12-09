@@ -1,0 +1,38 @@
+name: Checkmarx Scan
+
+on:
+    workflow_dispatch:
+        inputs:
+            project_username:
+                description: "Username of the user to associate with the project"
+                required: true
+                default: "Cx"
+            project_groups:
+                description: "Groups to add to the scanned project."
+                required: false
+            scan_types:
+                description: "Scan types to perform."
+                required: true
+                default: "sast"
+
+jobs:
+    checkmarx-scan:
+        runs-on: ubuntu-latest
+
+        env:
+          PROJECT_GROUPS: ${{ github.event.inputs.project_groups || '' }}
+          SCAN_TYPES: ${{ github.event.inputs.scan_types || 'sast' }}
+        
+        steps:
+          - name: Checkout code
+            uses: actions/checkout@v3
+
+          - name: Run Checkmarx AST Scan
+            uses: Checkmarx/ast-github-action@2.3.21
+            with:
+                additional_params: >-
+                    --apikey ${{ secrets.CX_API_KEY }}
+                    --scan-types ${{ env.SCAN_TYPES }}
+                     ${{ env.PROJECT_GROUPS && format('--project-groups {0}', env.PROJECT_GROUPS) || '' }}
+                project_name: ${{ github.event.inputs.project_username }}_${{ github.event.repository.name }}
+            
